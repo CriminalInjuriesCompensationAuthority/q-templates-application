@@ -138,6 +138,15 @@ async function createsApplication(testObject) {
             }
         ]);
     }
+    // The cookie banner may overlay the page; accept it if present
+    try {
+        await testObject.page
+            .getByRole('button')
+            .filter({hasText: 'Accept all cookies'})
+            .click({timeout: 2000});
+    } catch (err) {
+        // no cookie banner shown
+    }
     await testObject.page.getByLabel(`Start a new application`).check();
     await testObject.page
         .getByRole('button')
