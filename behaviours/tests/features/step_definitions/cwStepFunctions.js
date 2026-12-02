@@ -167,12 +167,23 @@ async function isOnPage(testObject, pageId) {
         console.log('Skipping confirmation check for local');
         return;
     }
-    const pageUrl = await testObject.page.url();
     const pageName = removeSectionIdPrefix(pageId);
+    // Give any in-flight navigation a chance to finish before asserting
+    try {
+        await testObject.page.waitForURL(url => url.toString().includes(pageName), {
+            timeout: 5000
+        });
+    } catch (err) {
+        // fall through to the assertion below, which reports the actual URL
+    }
+    const pageUrl = testObject.page.url();
     if (screenshotRegistry.includes(pageName)) {
         await takeScreenshot(testObject.page, pageName);
     }
-    assert.ok(pageUrl.includes(pageName));
+    assert.ok(
+        pageUrl.includes(pageName),
+        `Expected to be on page "${pageName}" (from "${pageId}") but the current URL is "${pageUrl}"`
+    );
 }
 
 async function answersQuestion(testObject, answer, questionId) {
