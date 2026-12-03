@@ -64,9 +64,41 @@ async function isOnOptionalPage(testObject, page) {
     return true;
 }
 
+// After sign-in, One Login may show interstitial pages before returning to the service, depending on
+// the account's state (e.g. updated terms not yet accepted, passkey not yet set up or skipped).
+// Each one is optional, so wait briefly for it rather than checking the URL immediately, which races
+// the redirect after the security code is submitted.
+const INTERSTITIAL_WAIT_MS = 5000;
+
 async function continueFromOptionalPage(testObject, page) {
-    if (testObject.page.url().includes(page)) {
-        await continues(testObject);
+    const isInterstitial = url => url.includes(page) || url.includes('create-passkey');
+
+    // Handle interstitials one at a time, in whatever order they appear; the bound guards against loops.
+    for (let handled = 0; handled < 3; handled += 1) {
+        try {
+            // eslint-disable-next-line no-await-in-loop
+            await testObject.page.waitForURL(url => isInterstitial(url.toString()), {
+                timeout: INTERSTITIAL_WAIT_MS
+            });
+        } catch (err) {
+            return true; // no (more) interstitials
+        }
+        const currentUrl = testObject.page.url();
+        if (currentUrl.includes('create-passkey')) {
+            // "Sign in faster with your face, fingerprint or passcode": the form posts
+            // createPasskeyOption=submit (Continue) or createPasskeyOption=skip ("Skip for now").
+            // Skip, as continuing would start passkey (WebAuthn) registration.
+            // eslint-disable-next-line no-await-in-loop
+            await testObject.page
+                .locator('button[name="createPasskeyOption"][value="skip"]')
+                .click();
+        } else {
+            // eslint-disable-next-line no-await-in-loop
+            await continues(testObject);
+        }
+        // Wait to leave this page so the next iteration doesn't handle it twice.
+        // eslint-disable-next-line no-await-in-loop
+        await testObject.page.waitForURL(url => url.toString() !== currentUrl, {timeout: 15000});
     }
     return true;
 }
@@ -138,6 +170,15 @@ async function createsApplication(testObject) {
             }
         ]);
     }
+    // The cookie banner may overlay the page; accept it if present
+    try {
+        await testObject.page
+            .getByRole('button')
+            .filter({hasText: 'Accept all cookies'})
+            .click({timeout: 2000});
+    } catch (err) {
+        // no cookie banner shown
+    }
     await testObject.page.getByLabel(`Start a new application`).check();
     await testObject.page
         .getByRole('button')
@@ -158,12 +199,23 @@ async function isOnPage(testObject, pageId) {
         console.log('Skipping confirmation check for local');
         return;
     }
-    const pageUrl = await testObject.page.url();
     const pageName = removeSectionIdPrefix(pageId);
+    // Give any in-flight navigation a chance to finish before asserting
+    try {
+        await testObject.page.waitForURL(url => url.toString().includes(pageName), {
+            timeout: 5000
+        });
+    } catch (err) {
+        // fall through to the assertion below, which reports the actual URL
+    }
+    const pageUrl = testObject.page.url();
     if (screenshotRegistry.includes(pageName)) {
         await takeScreenshot(testObject.page, pageName);
     }
-    assert.ok(pageUrl.includes(pageName));
+    assert.ok(
+        pageUrl.includes(pageName),
+        `Expected to be on page "${pageName}" (from "${pageId}") but the current URL is "${pageUrl}"`
+    );
 }
 
 async function answersQuestion(testObject, answer, questionId) {
