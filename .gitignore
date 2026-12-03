@@ -10,3 +10,6 @@ dist
 behaviours/env/default/test.secrets.js
 behaviours/reports/*
 !/behaviours/reports/fixtures/fullFixture.json
+
+#Playwright UI tests
+ui-tests/reports/
