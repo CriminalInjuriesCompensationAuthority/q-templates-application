@@ -11,7 +11,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const {chromium} = require('playwright');
+const {chromium} = require('@playwright/test');
 
 async function main() {
     const port = process.argv[2] || '9222';

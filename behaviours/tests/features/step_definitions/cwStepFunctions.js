@@ -2,7 +2,7 @@
 const assert = require('assert');
 const {generateToken} = require('authenticator');
 
-const {chromium} = require('playwright');
+const {chromium} = require('@playwright/test');
 
 const screenshotRegistry = [];
 
@@ -153,7 +153,9 @@ async function before(testObject) {
         console.log(`Chromium DevTools available on http://localhost:${process.env.DEBUG_PORT}`);
     }
     testObject.browser = await chromium.launch({headless: testObject.headless, args});
-    testObject.context = await testObject.browser.newContext({ignoreHTTPSErrors: process.env.IGNORE_HTTPS_ERRORS === 'true'});
+    testObject.context = await testObject.browser.newContext({
+        ignoreHTTPSErrors: process.env.IGNORE_HTTPS_ERRORS === 'true'
+    });
     testObject.page = await testObject.context.newPage();
 }
 

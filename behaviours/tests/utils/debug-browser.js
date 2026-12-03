@@ -11,7 +11,7 @@
 //
 // Local use only: anything connected to the port has full control of the browser.
 
-const {chromium} = require('playwright');
+const {chromium} = require('@playwright/test');
 
 async function main() {
     const port = process.argv[2] || '9222';
