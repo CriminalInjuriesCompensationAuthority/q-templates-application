@@ -131,7 +131,16 @@ AfterAll(() => {
     }
 });
 
+// Each feature file is a journey: scenarios build on the state left by the previous one.
+// Once a scenario fails, the remaining scenarios in that file cannot meaningfully pass,
+// so they are skipped to keep the failure count to one per broken journey.
+const failedFeatures = new Set();
+
 Before(async function(testCase) {
+    if (failedFeatures.has(testCase.pickle.uri)) {
+        return 'skipped';
+    }
+
     // Make scenario tags available through this.tags
     this.tags = testCase.pickle.tags.map(tag => tag.name);
 
@@ -141,6 +150,9 @@ Before(async function(testCase) {
 });
 
 After(async function(testCase) {
+    if (testCase.result.status === 'FAILED') {
+        failedFeatures.add(testCase.pickle.uri);
+    }
     if (target === 'cw') {
         if (testCase.result.status === 'FAILED') {
             const pageName = testCase.pickle.name.split(' ').at(-1);
