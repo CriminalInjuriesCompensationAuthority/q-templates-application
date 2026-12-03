@@ -145,8 +145,15 @@ async function takeScreenshot(page, name) {
 }
 
 async function before(testObject) {
-    testObject.browser = await chromium.launch({headless: testObject.headless});
-    testObject.context = await testObject.browser.newContext();
+    // DEBUG_PORT exposes the browser over CDP so it can be inspected while tests run,
+    // e.g. with behaviours/tests/utils/inspect-browser.js or a Playwright MCP server.
+    const args = [];
+    if (process.env.DEBUG_PORT) {
+        args.push(`--remote-debugging-port=${process.env.DEBUG_PORT}`);
+        console.log(`Chromium DevTools available on http://localhost:${process.env.DEBUG_PORT}`);
+    }
+    testObject.browser = await chromium.launch({headless: testObject.headless, args});
+    testObject.context = await testObject.browser.newContext({ignoreHTTPSErrors: process.env.IGNORE_HTTPS_ERRORS === 'true'});
     testObject.page = await testObject.context.newPage();
 }
 
