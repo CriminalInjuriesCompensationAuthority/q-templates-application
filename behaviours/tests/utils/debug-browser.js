@@ -12,8 +12,12 @@
 // Local use only: anything connected to the port has full control of the browser.
 
 const {chromium} = require('@playwright/test');
+const {isCi} = require('./ci-guard');
 
 async function main() {
+    if (isCi()) {
+        throw new Error('debug-browser.js is for local use only and will not run in CI.');
+    }
     const port = process.argv[2] || '9222';
     const startUrl =
         process.argv[3] ||

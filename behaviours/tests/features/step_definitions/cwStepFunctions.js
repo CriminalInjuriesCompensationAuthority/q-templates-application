@@ -3,6 +3,7 @@ const assert = require('assert');
 const {generateToken} = require('authenticator');
 
 const {chromium} = require('@playwright/test');
+const {assertNoDebugOptionsInCi} = require('../../utils/ci-guard');
 
 const screenshotRegistry = [];
 
@@ -145,6 +146,8 @@ async function takeScreenshot(page, name) {
 }
 
 async function before(testObject) {
+    // Fail the run rather than silently exposing the browser or disabling TLS checks in a pipeline.
+    assertNoDebugOptionsInCi();
     // DEBUG_PORT exposes the browser over CDP so it can be inspected while tests run,
     // e.g. with behaviours/tests/utils/inspect-browser.js or a Playwright MCP server.
     const args = [];

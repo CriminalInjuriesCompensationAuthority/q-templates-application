@@ -12,8 +12,12 @@
 const fs = require('fs');
 const path = require('path');
 const {chromium} = require('@playwright/test');
+const {isCi} = require('./ci-guard');
 
 async function main() {
+    if (isCi()) {
+        throw new Error('inspect-browser.js is for local use only and will not run in CI.');
+    }
     const port = process.argv[2] || '9222';
     const outputDir = process.argv[3] || '/tmp/inspect-browser';
     fs.mkdirSync(outputDir, {recursive: true});

@@ -17,6 +17,7 @@ const {createStateTracker, getUnvisitedPaths, writePathsToFile} = require('../ut
 const routerSteps = require('./routerStepFunctions');
 const dcsSteps = require('./dcsStepFunctions');
 const cwSteps = require('./cwStepFunctions');
+const {isCi} = require('../../utils/ci-guard');
 const {
     writeQuestionnaireToFile,
     compareFixtures,
@@ -49,7 +50,7 @@ defineParameterType({name: 'task', regexp: stringRegex, transformer: stringTrans
 defineParameterType({name: 'status', regexp: stringRegex, transformer: stringTransformer});
 
 // PAUSE_ON_FAILURE=true keeps the browser open after a failed cw scenario so it can be inspected.
-// It is off by default, ignored when CI=true, and bounded by PAUSE_ON_FAILURE_MINUTES (default 10)
+// It is off by default, ignored in CI (see isCi in tests/utils/ci-guard.js), and bounded by PAUSE_ON_FAILURE_MINUTES (default 10)
 // so an unattended run can never hang. Press Ctrl+C to end the run during a pause.
 const DEFAULT_PAUSE_MINUTES = 10;
 
@@ -58,7 +59,7 @@ function getPauseConfig() {
     const minutes = Number(process.env.PAUSE_ON_FAILURE_MINUTES);
     return {
         requested,
-        ignoredInCi: requested && process.env.CI === 'true',
+        ignoredInCi: requested && isCi(),
         minutes: minutes > 0 ? minutes : DEFAULT_PAUSE_MINUTES
     };
 }
@@ -68,7 +69,7 @@ function logPauseConfig() {
     if (!requested) {
         console.log('Pause on failure: off (set PAUSE_ON_FAILURE=true to enable)');
     } else if (ignoredInCi) {
-        console.warn('Pause on failure: requested but ignored because CI=true');
+        console.warn('Pause on failure: requested but ignored because this is a CI run');
     } else {
         console.log(`Pause on failure: on, timeout ${minutes} minute(s)`);
     }
