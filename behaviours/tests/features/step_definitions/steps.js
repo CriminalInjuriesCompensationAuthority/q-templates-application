@@ -17,6 +17,7 @@ const {createStateTracker, getUnvisitedPaths, writePathsToFile} = require('../ut
 const routerSteps = require('./routerStepFunctions');
 const dcsSteps = require('./dcsStepFunctions');
 const cwSteps = require('./cwStepFunctions');
+const {isCi} = require('../../utils/ci-guard');
 const {
     writeQuestionnaireToFile,
     compareFixtures,
@@ -47,6 +48,52 @@ defineParameterType({name: 'question', regexp: stringRegex, transformer: stringT
 defineParameterType({name: 'postcode', regexp: stringRegex, transformer: stringTransformer});
 defineParameterType({name: 'task', regexp: stringRegex, transformer: stringTransformer});
 defineParameterType({name: 'status', regexp: stringRegex, transformer: stringTransformer});
+
+// PAUSE_ON_FAILURE=true keeps the browser open after a failed cw scenario so it can be inspected.
+// It is off by default, ignored in CI (see isCi in tests/utils/ci-guard.js), and bounded by PAUSE_ON_FAILURE_MINUTES (default 10)
+// so an unattended run can never hang. Press Ctrl+C to end the run during a pause.
+const DEFAULT_PAUSE_MINUTES = 10;
+
+function getPauseConfig() {
+    const requested = process.env.PAUSE_ON_FAILURE === 'true';
+    const minutes = Number(process.env.PAUSE_ON_FAILURE_MINUTES);
+    return {
+        requested,
+        ignoredInCi: requested && isCi(),
+        minutes: minutes > 0 ? minutes : DEFAULT_PAUSE_MINUTES
+    };
+}
+
+function logPauseConfig() {
+    const {requested, ignoredInCi, minutes} = getPauseConfig();
+    if (!requested) {
+        console.log('Pause on failure: off (set PAUSE_ON_FAILURE=true to enable)');
+    } else if (ignoredInCi) {
+        console.warn('Pause on failure: requested but ignored because this is a CI run');
+    } else {
+        console.log(`Pause on failure: on, timeout ${minutes} minute(s)`);
+    }
+}
+
+async function pauseForInspection(page) {
+    const {requested, ignoredInCi, minutes} = getPauseConfig();
+    if (!requested || ignoredInCi) {
+        return;
+    }
+    console.log(
+        `\nPaused on failure at ${page.url()} for up to ${minutes} minute(s) - inspect the browser, or press Ctrl+C to end the run.`
+    );
+    await new Promise(resolve => {
+        // Ctrl+C ends the run straight away (130 is the conventional SIGINT exit code).
+        const onSigint = () => process.exit(130);
+        process.once('SIGINT', onSigint);
+        setTimeout(() => {
+            process.removeListener('SIGINT', onSigint);
+            resolve();
+        }, minutes * 60 * 1000);
+    });
+    console.log('Pause on failure timed out, continuing.');
+}
 
 BeforeAll(async function() {
     target = this.parameters.target;
@@ -89,6 +136,7 @@ BeforeAll(async function() {
             templateVersion: this.parameters.templateVersion
         };
         console.log(`Running in headless mode: ${this.parameters.headless}`);
+        logPauseConfig();
         await cwSteps.before(testObject);
     }
     testObject.emailAddress = this.parameters.emailAddress;
@@ -149,7 +197,8 @@ Before(async function(testCase) {
     }
 });
 
-After(async function(testCase) {
+// The hook timeout is disabled so cucumber doesn't cut a pause short; pauseForInspection bounds itself.
+After({timeout: -1}, async function(testCase) {
     if (testCase.result.status === 'FAILED') {
         failedFeatures.add(testCase.pickle.uri);
     }
@@ -157,6 +206,7 @@ After(async function(testCase) {
         if (testCase.result.status === 'FAILED') {
             const pageName = testCase.pickle.name.split(' ').at(-1);
             await cwSteps.takeScreenshot(testObject.page, pageName);
+            await pauseForInspection(testObject.page);
         }
     }
 });
