@@ -25,6 +25,16 @@ const config = {
     plugins: ['prettier'],
     overrides: [
         {
+            // Playwright UI tests: test-only code, and Playwright's test API isn't Jest's
+            files: ['playwright.config.js', 'ui-tests/**/*.js'],
+            rules: {
+                'import/no-extraneous-dependencies': ['error', {devDependencies: true}],
+                'jest/no-test-callback': 'off',
+                'jest/expect-expect': 'off',
+                'jest/no-standalone-expect': 'off'
+            }
+        },
+        {
             // Cucumber behaviour tests and their debugging scripts: test-only code, so they can
             // use devDependencies such as @cucumber/cucumber and @playwright/test
             files: ['behaviours/**/*.js'],
