@@ -21,9 +21,22 @@ function escapeRegExp(value) {
 }
 
 async function expectOnSection(page, sectionId) {
-    await expect(page).toHaveURL(
-        new RegExp(`/apply/${escapeRegExp(sectionSlug(sectionId))}(\\?|$)`)
-    );
+    try {
+        await expect(page).toHaveURL(
+            new RegExp(`/apply/${escapeRegExp(sectionSlug(sectionId))}(\\?|$)`)
+        );
+    } catch (error) {
+        // Chrome shows chrome-error://chromewebdata/ when a request fails at the network level
+        // (VPN reconnect, Wi-Fi change, DNS). Say so, rather than reporting a wrong page.
+        if (page.url().startsWith('chrome-error://')) {
+            throw new Error(
+                `Network error loading ${sectionId}: the browser couldn't reach the service. ` +
+                    'This is usually the connection (VPN, Wi-Fi), not the test; the run retries ' +
+                    'once. The trace network tab shows the net::ERR_* code.'
+            );
+        }
+        throw error;
+    }
 }
 
 async function acceptCookies(page) {
