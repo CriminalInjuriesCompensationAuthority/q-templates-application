@@ -21,6 +21,24 @@ describe('application template', () => {
     });
 });
 
+describe('new application sign-in content', () => {
+    it('explains how the One Login email will be used and keeps both choices', () => {
+        const {schema} = template.sections['p--new-application'];
+        const content = schema.properties['new-application-info'].description;
+        const choices = schema.properties['q-new-application'].oneOf;
+
+        expect(content).toContain(
+            "We'll use the email address linked to your GOV.UK One Login account as our main way of contacting you, where possible. You cannot change this email address in this service."
+        );
+        expect(content).not.toContain("You'll need:");
+        expect(content).not.toContain("You'll be able to use One Login for some other");
+        expect(choices.map(choice => choice.const)).toEqual(['redirect', 'continue']);
+        expect(choices[1].description).toBe(
+            'Your progress will only be saved for 30 mins after you leave this application.'
+        );
+    });
+});
+
 describe('About the crime personal-details prerequisite', () => {
     const personalDetailsStatusId = 't_applicant_personal-details__completion-status';
     const crimeTaskId = 't_applicant_about-the-crime';

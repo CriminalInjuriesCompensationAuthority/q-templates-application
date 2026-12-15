@@ -14,13 +14,8 @@ module.exports = {
                     <p class="govuk-body">Create a GOV.UK One Login to:</p>
                     <ul class='govuk-list govuk-list--bullet'>
                     <li>save progress as you go</li>
-                    <li>return to an application within 30 days - after 30 days, you'd need to start the application again</li></ul>
-                    <p class="govuk-body">You'll need:</p>
-                    <ul class='govuk-list govuk-list--bullet'>
-                    <li>an email address</li>
-                    <li>a way to get security codes - this can be a mobile phone number or an authenticator app</li></ul>   
-                    <p class="govuk-body">You'll be able to use One Login for some other government services too.</p>
-                    <p class="govuk-body">If you do <b>not</b> create a One Login, you'll lose your progress if you leave your application for 30 minutes or more.</p>
+                    <li>return to an application within 30 days</li></ul>
+                    <p class="govuk-body">We'll use the email address linked to your GOV.UK One Login account as our main way of contacting you, where possible. You cannot change this email address in this service.</p>
   `
                 },
                 'q-new-application': {
@@ -33,7 +28,9 @@ module.exports = {
                         },
                         {
                             title: 'Continue an application without creating an account',
-                            const: 'continue'
+                            const: 'continue',
+                            description:
+                                'Your progress will only be saved for 30 mins after you leave this application.'
                         }
                     ],
                     meta: {

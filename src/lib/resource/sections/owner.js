@@ -15,6 +15,14 @@ module.exports = {
                 },
                 'is-authenticated': {
                     type: 'boolean'
+                },
+                'one-login-email-eligible': {
+                    type: 'boolean'
+                },
+                'one-login-verified-email': {
+                    type: 'string',
+                    format: 'email',
+                    maxLength: 256
                 }
             },
             errorMessage: {
