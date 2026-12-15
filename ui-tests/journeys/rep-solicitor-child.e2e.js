@@ -9,11 +9,12 @@
 const {test} = require('@playwright/test');
 const {startApplication, expectSubmittedWithCaseReference} = require('../support/apply');
 const {runJourney} = require('../support/journey');
+const {reportAnnotations} = require('../support/annotations');
 const journey = require('./data/rep-solicitor-child');
 
-test('solicitor applying for a child (12 and over) submits an application and gets a case reference', async ({
-    page
-}, testInfo) => {
+test('solicitor applying for a child (12 and over) submits an application and gets a case reference', {
+    annotation: reportAnnotations()
+}, async ({page}, testInfo) => {
     await test.step('start a new application', async () => {
         await startApplication(page);
     });
