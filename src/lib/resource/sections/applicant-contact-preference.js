@@ -1,6 +1,8 @@
 'use strict';
 
-module.exports = {
+const withOneLoginEmail = require('../../withOneLoginEmail');
+
+const definition = {
     section: {
         schema: {
             $schema: 'http://json-schema.org/draft-07/schema#',
@@ -299,3 +301,5 @@ module.exports = {
         }
     }
 };
+
+module.exports = withOneLoginEmail(definition, 'q-applicant-enter-your-email-address');
