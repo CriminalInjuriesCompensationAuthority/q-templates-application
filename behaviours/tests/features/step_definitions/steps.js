@@ -426,6 +426,51 @@ When('the user clicks the sign in link', async function() {
     }
 });
 
+Given('the user starts a new anonymous browser session', async function() {
+    if (target !== 'cw') {
+        throw new Error('Browser sessions can only be used when running against cica web');
+    }
+    await cwSteps.newBrowserSession(testObject);
+});
+
+When('the user signs in with One Login', async function() {
+    if (target !== 'cw') {
+        throw new Error('One Login can only be used when running against cica web');
+    }
+    await cwSteps.signInWithOneLogin(testObject);
+});
+
+Then('the contact page shows the read-only One Login email', async function() {
+    if (target !== 'cw') {
+        throw new Error('Contact page checks can only be used when running against cica web');
+    }
+    await cwSteps.verifyOneLoginContactPage(testObject);
+});
+
+Then('the contact page offers email, text and post', async function() {
+    if (target !== 'cw') {
+        throw new Error('Contact page checks can only be used when running against cica web');
+    }
+    await cwSteps.verifyContactChoices(testObject);
+});
+
+Then('the page contains {answer}', async function(text) {
+    if (target !== 'cw') {
+        throw new Error('Page text checks can only be used when running against cica web');
+    }
+    await testObject.page.getByText(text, {exact: false}).waitFor({state: 'visible'});
+});
+
+Then('the question {question} contains {answer}', async function(questionId, answer) {
+    if (target !== 'cw') {
+        throw new Error('Answer checks can only be used when running against cica web');
+    }
+    const value = await testObject.page.locator(`#${questionId}`).inputValue();
+    if (value !== answer) {
+        throw new Error(`The answer to ${questionId} does not match the expected value`);
+    }
+});
+
 When('the user clicks the browser back button', async function() {
     if (target === 'cw') {
         await cwSteps.clickBackButton(testObject);
