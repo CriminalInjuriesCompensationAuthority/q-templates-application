@@ -112,10 +112,18 @@ async function takeScreenshot(page, name) {
     await page.screenshot({fullPage: true, path: path.replaceAll('"', '')});
 }
 
+async function newBrowserSession(testObject) {
+    if (testObject.context) {
+        await testObject.context.close();
+    }
+    const context = await testObject.browser.newContext();
+    const page = await context.newPage();
+    Object.assign(testObject, {context, page});
+}
+
 async function before(testObject) {
     testObject.browser = await chromium.launch({headless: testObject.headless});
-    testObject.context = await testObject.browser.newContext();
-    testObject.page = await testObject.context.newPage();
+    await newBrowserSession(testObject);
 }
 
 async function after(testObject) {
@@ -262,6 +270,55 @@ async function clickSigninLink(testObject) {
     await testObject.page.getByText(' Create a GOV.UK One Login to save your progress').click();
 }
 
+async function signInWithOneLogin(testObject) {
+    await clickSigninLink(testObject);
+    await testObject.page.waitForURL('**/sign-in-or-create**');
+    const cookieButton = testObject.page.getByRole('button', {name: 'Accept analytics cookies'});
+    if (await cookieButton.isVisible()) {
+        await cookieButton.click();
+    }
+    await signIn(testObject);
+    await testObject.page.locator('#email').waitFor({state: 'visible'});
+    await enterOneLoginEmail(testObject);
+    await continues(testObject);
+    await testObject.page.locator('#password').waitFor({state: 'visible'});
+    await enterOneLoginPassword(testObject);
+    await continues(testObject);
+    await testObject.page.locator('#code').waitFor({state: 'visible'});
+    await enterSecurityCode(testObject);
+    await continues(testObject);
+    await testObject.page.waitForURL(/updated-terms-and-conditions|\/account\/sign-in\/success/);
+    await continueFromOptionalPage(testObject, 'updated-terms-and-conditions');
+    await testObject.page.waitForURL('**/account/sign-in/success**');
+}
+
+async function verifyOneLoginContactPage(testObject) {
+    const {page} = testObject;
+    await page.getByRole('heading', {name: 'How we’ll contact you', exact: true}).waitFor();
+    await page
+        .getByText('Where possible, we’ll use the email address linked to your One Login account', {
+            exact: true
+        })
+        .waitFor();
+    await page
+        .getByText(testObject.secrets.ONE_LOGIN_ACCOUNT_EMAIL_ADDRESS, {exact: true})
+        .waitFor();
+    assert.strictEqual(await page.locator('input[type="radio"]').count(), 0);
+    assert.strictEqual(await page.locator('input[type="email"]').count(), 0);
+}
+
+async function verifyContactChoices(testObject) {
+    const choices = testObject.page.locator('input[name="q-applicant-contact-preference"]');
+    assert.strictEqual(await choices.count(), 3);
+    await Promise.all(
+        ['E', 'T', 'P'].map(value =>
+            testObject.page
+                .locator(`input[name="q-applicant-contact-preference"][value="${value}"]`)
+                .waitFor()
+        )
+    );
+}
+
 async function checkTaskStatus(testObject, task, status) {
     const statusOnPage = await testObject.page.locator(`.${task}`).textContent();
     assert.ok(statusOnPage.trim() === status);
@@ -280,6 +337,7 @@ async function clickBackButton(testObject) {
 module.exports = {
     before,
     after,
+    newBrowserSession,
     createsApplication,
     isOnPage,
     answersQuestion,
@@ -303,6 +361,9 @@ module.exports = {
     continueFromOptionalPage,
     answerIsUnchecked,
     clickSigninLink,
+    signInWithOneLogin,
+    verifyOneLoginContactPage,
+    verifyContactChoices,
     checkTaskStatus,
     selectTask,
     clickBackButton

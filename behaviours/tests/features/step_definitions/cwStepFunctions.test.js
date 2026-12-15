@@ -2,7 +2,12 @@
 
 jest.mock('playwright', () => ({chromium: {}}));
 
-const {createsApplication} = require('./cwStepFunctions');
+const {
+    createsApplication,
+    newBrowserSession,
+    verifyOneLoginContactPage,
+    verifyContactChoices
+} = require('./cwStepFunctions');
 
 describe('CW application entry', () => {
     let page;
@@ -44,6 +49,7 @@ describe('CW application entry', () => {
             name: 'Before you apply',
             exact: true
         });
+
         expect(heading.waitFor).toHaveBeenCalledWith({state: 'visible'});
         expect(continueButton.click).toHaveBeenCalledTimes(1);
         const questionnaireUrlMatches = page.waitForURL.mock.calls[1][0];
@@ -71,5 +77,70 @@ describe('CW application entry', () => {
 
         await expect(createsApplication(testObject)).rejects.toThrow('Heading is missing');
         expect(continueButton.click).not.toHaveBeenCalled();
+    });
+});
+
+describe('CW One Login contact checks', () => {
+    let testObject;
+    let waitFor;
+    let radioCount;
+    let emailCount;
+
+    beforeEach(() => {
+        waitFor = jest.fn().mockResolvedValue(undefined);
+        radioCount = jest.fn().mockResolvedValue(0);
+        emailCount = jest.fn().mockResolvedValue(0);
+        testObject = {
+            secrets: {ONE_LOGIN_ACCOUNT_EMAIL_ADDRESS: 'verified@example.com'},
+            page: {
+                getByRole: jest.fn().mockReturnValue({waitFor}),
+                getByText: jest.fn().mockReturnValue({waitFor}),
+                locator: jest.fn(selector => {
+                    if (selector === 'input[type="radio"]') {
+                        return {count: radioCount};
+                    }
+                    if (selector === 'input[type="email"]') {
+                        return {count: emailCount};
+                    }
+                    if (selector === 'input[name="q-applicant-contact-preference"]') {
+                        return {count: jest.fn().mockResolvedValue(3)};
+                    }
+                    return {waitFor};
+                })
+            }
+        };
+    });
+
+    it('checks the verified address and rejects editable contact controls', async () => {
+        await verifyOneLoginContactPage(testObject);
+        expect(testObject.page.getByText).toHaveBeenCalledWith('verified@example.com', {
+            exact: true
+        });
+        radioCount.mockResolvedValue(1);
+        await expect(verifyOneLoginContactPage(testObject)).rejects.toThrow();
+        radioCount.mockResolvedValue(0);
+        emailCount.mockResolvedValue(1);
+        await expect(verifyOneLoginContactPage(testObject)).rejects.toThrow();
+    });
+
+    it('checks that all three unsigned contact choices are available', async () => {
+        await verifyContactChoices(testObject);
+        ['E', 'T', 'P'].forEach(value => {
+            expect(testObject.page.locator).toHaveBeenCalledWith(
+                `input[name="q-applicant-contact-preference"][value="${value}"]`
+            );
+        });
+    });
+
+    it('creates a fresh browser context for each journey', async () => {
+        const page = {};
+        const context = {newPage: jest.fn().mockResolvedValue(page)};
+        const oldContext = {close: jest.fn().mockResolvedValue(undefined)};
+        const browser = {newContext: jest.fn().mockResolvedValue(context)};
+        const session = {browser, context: oldContext};
+        await newBrowserSession(session);
+        expect(oldContext.close).toHaveBeenCalledTimes(1);
+        expect(session.context).toBe(context);
+        expect(session.page).toBe(page);
     });
 });
