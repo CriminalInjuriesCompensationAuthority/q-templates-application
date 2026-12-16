@@ -8,7 +8,7 @@ Configuration for the cucumber test runner is found in
 
 -   `../cucumber.json`
 
-Secrets for one login authentication tests in the browser must be provided in `./env/default/test.secrets.js`. Use `./env/default/test.secrets.default.js` as the template.
+Secrets for one login authentication tests in the browser must be provided in `./env/default/test.secrets.js`. Use `./env/default/test.secrets.default.js` as the template. The file is gitignored and only the `cw` target loads it, so the `router` and `dcs` targets run without it (this is how the router tests run in CI).
 
 ### Before you start
 
@@ -23,6 +23,8 @@ The same command works on Windows, macOS, Linux and WSL. If it reports missing s
 ## Configuration (`cucumber.json`)
 
 `npx cucumber-js` uses the `default` profile in `../cucumber.json`. Its top-level keys are standard [cucumber-js options](https://github.com/cucumber/cucumber-js/blob/main/docs/configuration.md): `paths` lists the feature files and folders to run, `require` loads the step definitions (`steps.js`), and `format` sets the reporters, which write a usage report and an HTML report to `./reports/cucumber/`.
+
+There is also a `ci` profile, used by `npm run test:features:ci` and the CI workflow (see [Running in CI](#running-in-ci)). It's a copy of `default` with `target: router`, `headless: true`, `environment: ci`, and only failure-focused output: the `summary` formatter on the console and the `rerun` formatter writing `./reports/cucumber/rerun.txt`. It writes no HTML report, which is very large for a full run. If you change `paths` or `worldParameters` in `default`, make the same change in `ci`.
 
 The `worldParameters` are specific to this project and are passed to the step definitions. Most of them only apply to one target.
 
@@ -81,6 +83,31 @@ Coverage reports can be found under `reports/templateCoverage/`. A separate fold
 To verify the output datasets are unchanged set the `compareFixtures` variable to `true` in `cucumber.json` and run `npm run test:features:full` against the router.
 To update the fixtures (when there is a required change in the data output), first delete `reports/fixtures/fullFixture.json` and then repeat the above with the `saveFixtures` variable set to `true` in `cucumber.json`. Once the tests have been run move the new `fullFixture.json` from `reports/fixtures/temp` into `reports/fixtures`.
 To run a check against a subset of the tests' outputs set the `saveFixtures` variable to `true` and the `fullFixtureComparison` variable to `false`. This will generate a `partialFixture.json` file in `reports/fixtures/temp`. Move this file into `reports/fixtures` before running the test again to compare the outputs.
+
+### Running in CI
+
+The router tests run on every pull request and on pushes to `master`, in [`.github/workflows/behaviours-router.yml`](../.github/workflows/behaviours-router.yml). The workflow builds the template and runs:
+
+```bash
+npm run test:features:ci
+```
+
+This uses the `ci` profile with the full tag set (`@coverage or @legacy or @injury`) against the router, in-process. It needs no deployed environment, no browser and no secrets, so it's safe to run on pull requests from forks. It's separate from `ui-tests.yml`, which runs the Playwright UI tests against a deployed environment and is started manually.
+
+Only failures are reported:
+
+- **Job summary**: the scenario and step counts and the template coverage figures on every run. On a failure, it also lists the failed scenarios as `file.feature:line`.
+- **Job log**: the `summary` formatter prints each failed scenario with its failing step and error.
+- **Artifact**: on a failure only, `rerun.txt` and the unvisited source/target pairs from `reports/templateCoverage/router/`, kept for 7 days.
+
+Each feature file is a journey, and its scenarios build on the state left by earlier ones. Once a scenario fails, the rest of that file is skipped. So to reproduce a failure locally, run the whole feature file rather than the single scenario line:
+
+```bash
+npm run build
+npx cucumber-js --profile ci behaviours/tests/features/feature_files/<folder>/<file>.feature
+```
+
+To run exactly what CI runs, use `CI=true npm run test:features:ci`.
 
 ## UI tests (Playwright)
 

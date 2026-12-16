@@ -1,0 +1,135 @@
+name: UI tests
+
+# Runs the Playwright UI journeys (ui-tests/) against a deployed environment.
+# Manual only: never triggered by pull_request, so a fork can't point test traffic at an
+# environment. The result describes whatever DCS and CW currently serve in the environment,
+# so start it once the stack is in the state you want to test.
+# The repo is public, so keep secrets out of this file and the artifacts.
+on:
+  # TEMPORARY: lets this workflow run before it exists on the default branch (workflow_dispatch
+  # can't be used until then). Runs only when this file changes on the branch below, with the
+  # adult applicant journey only. REMOVE this push block before merging.
+  push:
+    branches: [ci/ui/prepare-for-ci-devsecops-integration]
+    paths: ['.github/workflows/ui-tests.yml']
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment to test (the URL comes from the UI_BASE_URL_<ENVIRONMENT> repository variable)
+        type: choice
+        options: [dev]
+        default: dev
+      tests-ref:
+        description: Branch, tag or SHA of this repo to run the tests from (blank = the ref this workflow was dispatched on)
+        type: string
+        default: ''
+      grep:
+        description: Only run tests whose title matches this pattern (blank = all)
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.environment || 'dev' }}
+  cancel-in-progress: false
+
+jobs:
+  ui-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TESTS_GREP: ${{ inputs.grep }}
+      # Passed through env, never interpolated into a run: script
+      # TEMPORARY: falls back to the dev address (the same default as ui-tests/support/test-data.js)
+      # until the repository variable name is decided and set. Remove the fallback afterwards.
+      UI_BASE_URL: ${{ vars[format('UI_BASE_URL_{0}', inputs.environment || 'dev')] || 'https://dev.claim-criminal-injuries-compensation.service.justice.gov.uk' }}
+      ENVIRONMENT_NAME: ${{ inputs.environment || 'dev' }}
+      TESTS_REF: ${{ inputs.tests-ref || github.ref_name }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ inputs.tests-ref || github.ref }}
+          persist-credentials: false
+
+      - name: Record the commit the tests run from
+        # GITHUB_SHA is the dispatched ref, which differs when tests-ref is set
+        run: echo "TESTS_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.22.1'
+          cache: npm
+
+      - name: Check the target environment is configured
+        run: |
+          if [ -z "$UI_BASE_URL" ]; then
+            echo "::error::Repository variable UI_BASE_URL_${ENVIRONMENT_NAME^^} is not set"
+            exit 1
+          fi
+          echo "Target: $UI_BASE_URL"
+
+      - name: Check the target environment is reachable
+        run: |
+          # Fail fast with a clear message (e.g. VPN/IP restricted environments) rather than
+          # letting every test time out
+          if ! curl --silent --show-error --location --output /dev/null \
+              --max-time 30 --retry 5 --retry-delay 10 --retry-all-errors \
+              --fail "$UI_BASE_URL/apply/start-or-resume"; then
+            echo "::error::$UI_BASE_URL is not reachable from this runner"
+            exit 1
+          fi
+
+      - name: Install dependencies
+        # Scripts are skipped so husky isn't installed; the template is built explicitly below
+        run: npm ci --ignore-scripts
+
+      - name: Build the template
+        # The tests read section and question ids from dist/template.json
+        run: npm run build
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run UI tests
+        id: tests
+        continue-on-error: true
+        env:
+          TEMPLATE_VERSION: latest
+        run: |
+          if [ -n "$TESTS_GREP" ]; then
+            npm run test:ui -- --grep "$TESTS_GREP"
+          else
+            npm run test:ui
+          fi
+
+      - name: Summarise
+        if: always()
+        env:
+          TESTS_OUTCOME: ${{ steps.tests.outcome }}
+        run: |
+          {
+            echo "### UI tests: ${ENVIRONMENT_NAME}"
+            echo ""
+            echo "- Result: **${TESTS_OUTCOME}** (non-blocking)"
+            echo "- Target: \`$UI_BASE_URL\`"
+            echo "- Tests ref: \`${TESTS_REF}\` at \`${TESTS_SHA}\`"
+            if [ -f ui-tests/reports/results.json ]; then
+              jq -r '.stats | "- Passed: \(.expected), failed: \(.unexpected), flaky: \(.flaky), skipped: \(.skipped)"' \
+                ui-tests/reports/results.json
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload report and traces
+        # Failure only, short retention: artifacts on a public repo are readable by any signed-in user
+        if: steps.tests.outcome == 'failure'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ui-tests-${{ inputs.environment || 'dev' }}-${{ github.run_id }}
+          path: |
+            ui-tests/reports/html
+            ui-tests/reports/results
+            ui-tests/reports/results.json
+          retention-days: 7
+          if-no-files-found: ignore

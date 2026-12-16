@@ -1,0 +1,91 @@
+name: Behaviours (router)
+
+# Runs the Cucumber behaviour tests against dist/template.json through q-router, in-process.
+# Needs no deployed environment, secrets or browser, so it is safe on pull_request (including
+# forks). Kept separate from ui-tests.yml, which targets a deployed environment and is manual only.
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  behaviours-router:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.22.1'
+          cache: npm
+
+      - name: Install dependencies
+        # Scripts are skipped so husky isn't installed; the template is built explicitly below
+        run: npm ci --ignore-scripts
+
+      - name: Build the template
+        # The scenarios run against dist/template.json
+        run: npm run build
+
+      - name: Run router behaviour tests
+        id: tests
+        # The output is kept for the summary below. It goes to RUNNER_TEMP because the script
+        # clears behaviours/reports/cucumber first.
+        # shell: bash must be explicit: only then does GitHub add pipefail (the default is
+        # bash -e). Without it the step takes tee's exit code and a test failure would pass.
+        shell: bash
+        run: npm run test:features:ci 2>&1 | tee "$RUNNER_TEMP/behaviours-router.log"
+
+      - name: Summarise
+        # Failures only: counts and coverage always, plus the failed scenarios when there are any
+        if: always() && steps.tests.outcome != 'skipped'
+        env:
+          TESTS_OUTCOME: ${{ steps.tests.outcome }}
+          LOG_FILE: ${{ runner.temp }}/behaviours-router.log
+          RERUN_FILE: behaviours/reports/cucumber/rerun.txt
+        run: |
+          {
+            echo "### Behaviours (router): ${TESTS_OUTCOME}"
+            echo ""
+            if [ -f "$LOG_FILE" ]; then
+              # Lines printed by cucumber's summary formatter and the AfterAll hook in steps.js
+              grep -E '^[0-9]+ (scenarios?|steps?) \(|^Coverage: |^Unvisited source/target pairs count: ' "$LOG_FILE" \
+                | sed 's/^/- /' || true
+            fi
+            if [ -s "$RERUN_FILE" ]; then
+              echo ""
+              echo "#### Failed scenarios"
+              echo ""
+              echo "Each feature file is a journey, so reproduce by running the whole file, e.g."
+              echo "\`npx cucumber-js --profile ci <file>.feature\`"
+              echo ""
+              echo '```'
+              # One feature file per line, as file.feature:line[:line...]; capped to keep the summary short
+              tr ' ' '\n' < "$RERUN_FILE" | sed '/^$/d' | head -n 50 || true
+              echo '```'
+              echo "Full details are in the \"Run router behaviour tests\" log."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload failures
+        # Failure only, short retention: the failed-scenario list and the unvisited-paths file.
+        # The ci profile writes no HTML report, which would be far too large
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: behaviours-router-${{ github.run_id }}
+          path: |
+            behaviours/reports/cucumber/rerun.txt
+            behaviours/reports/templateCoverage/router
+          retention-days: 7
+          if-no-files-found: ignore

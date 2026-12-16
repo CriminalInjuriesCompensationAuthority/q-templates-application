@@ -18,6 +18,7 @@
         "dev": "nodemon -L -e .js,.json,.njk,.yml --ignore dist/template.json --ignore cucumber.json --ignore behaviours/ --exec npm run build",
         "test:features": "npx rimraf behaviours/reports/cucumber&& npx cucumber-js --tags=\"@coverage or @legacy\"",
         "test:features:full": "npx rimraf behaviours/reports/cucumber&& npx cucumber-js --tags=\"@coverage or @legacy or @injury\"",
+        "test:features:ci": "npx rimraf behaviours/reports/cucumber&& npx cucumber-js --profile ci --tags=\"@coverage or @legacy or @injury\"",
         "test:ui": "playwright test"
     },
     "author": "CICA",

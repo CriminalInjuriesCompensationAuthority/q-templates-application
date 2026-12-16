@@ -24,8 +24,6 @@ const {
     deleteFixtures
 } = require('../utils/fixtureComparer');
 
-const secrets = require('../../../env/default/test.secrets');
-
 let testObject;
 let target;
 
@@ -131,6 +129,10 @@ BeforeAll(async function() {
             origin: 'web'
         };
     } else if (target === 'cw') {
+        // Loaded here rather than at the top of the file: test.secrets.js is gitignored and only
+        // the cw target uses it, so the router and dcs targets run without it (e.g. in CI).
+        // eslint-disable-next-line global-require
+        const secrets = require('../../../env/default/test.secrets');
         testObject = {
             environment: this.parameters.environment,
             one_login_environment: this.parameters.one_login_environment,
