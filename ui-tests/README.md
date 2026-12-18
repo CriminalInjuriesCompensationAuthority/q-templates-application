@@ -59,6 +59,24 @@ For example:
 UI_BASE_URL=http://localhost:3000 UI_WORKERS=1 npx playwright test --headed
 ```
 
+## Running in GitHub Actions
+
+The [UI tests workflow](../.github/workflows/ui-tests.yml) runs the journeys against a deployed environment. It is manual only: start it from the **Actions** tab with **Run workflow**. It never runs on pull requests.
+
+| Input         | What it does                                                                                       |
+| ------------- | -------------------------------------------------------------------------------------------------- |
+| `environment` | Environment to test. Currently only `dev`.                                                         |
+| `tests-ref`   | Branch, tag or SHA of this repo to run the tests from. Blank uses the ref the workflow ran on.     |
+| `grep`        | Only run tests whose title matches this pattern. Blank runs all of them.                           |
+
+The target URL comes from a repository variable named `UI_BASE_URL_<ENVIRONMENT>`, for example `UI_BASE_URL_DEV` for `dev`. Set it under **Settings → Secrets and variables → Actions → Variables**, with no trailing slash.
+
+The workflow has no fallback URL. If the variable for the chosen environment is not set, the "Check the target environment is configured" step fails the run before anything contacts an environment. The `UI_BASE_URL` default in the table above applies to local runs only.
+
+To add an environment, add it to the `environment` options in the workflow and create the matching `UI_BASE_URL_<ENVIRONMENT>` variable.
+
+The test step is non-blocking. The run summary shows the result, and a failure uploads the report and traces as an artifact kept for 7 days.
+
 ## Reports and failures
 
 - The console shows each journey page by page, because every section and task runs as its own step. A failure names the page that broke.

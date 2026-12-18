@@ -36,9 +36,8 @@ jobs:
     env:
       TESTS_GREP: ${{ inputs.grep }}
       # Passed through env, never interpolated into a run: script
-      # TEMPORARY: falls back to the dev address (the same default as ui-tests/support/test-data.js)
-      # until the repository variable name is decided and set. Remove the fallback afterwards.
-      UI_BASE_URL: ${{ vars[format('UI_BASE_URL_{0}', inputs.environment || 'dev')] || 'https://dev.claim-criminal-injuries-compensation.service.justice.gov.uk' }}
+      # No fallback: an unset variable must fail the "Check the target environment is configured" step
+      UI_BASE_URL: ${{ vars[format('UI_BASE_URL_{0}', inputs.environment || 'dev')] }}
       ENVIRONMENT_NAME: ${{ inputs.environment || 'dev' }}
       TESTS_REF: ${{ inputs.tests-ref || github.ref_name }}
     steps:
