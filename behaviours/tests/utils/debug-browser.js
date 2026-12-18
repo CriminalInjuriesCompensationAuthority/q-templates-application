@@ -30,12 +30,21 @@ async function main() {
     // Anything other than an explicit 'false' (including typos) stays headless.
     const headless = process.env.HEADLESS !== 'false';
     const browser = await chromium.launch({headless, args});
-    const context = await browser.newContext({
-        ignoreHTTPSErrors: process.env.IGNORE_HTTPS_ERRORS === 'true'
-    });
-    const page = await context.newPage();
-    await page.goto(startUrl);
-    console.log(`Debug browser ready on http://localhost:${port} at ${page.url()}`);
+    try {
+        const context = await browser.newContext({
+            ignoreHTTPSErrors: process.env.IGNORE_HTTPS_ERRORS === 'true'
+        });
+        const page = await context.newPage();
+        await page.goto(startUrl);
+        console.log(`Debug browser ready on http://localhost:${port} at ${page.url()}`);
+    } catch (error) {
+        try {
+            await browser.close();
+        } catch (closeError) {
+            console.error(`Failed to close debug browser: ${closeError.message}`);
+        }
+        throw error;
+    }
 
     const close = async () => {
         await browser.close();
@@ -46,7 +55,11 @@ async function main() {
     await new Promise(() => {});
 }
 
-main().catch(err => {
-    console.error(err.message);
-    process.exitCode = 1;
-});
+if (require.main === module) {
+    main().catch(err => {
+        console.error(err.message);
+        process.exitCode = 1;
+    });
+}
+
+module.exports = {main};

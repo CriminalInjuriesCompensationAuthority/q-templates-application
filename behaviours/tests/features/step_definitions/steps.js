@@ -53,14 +53,21 @@ defineParameterType({name: 'status', regexp: stringRegex, transformer: stringTra
 // It is off by default, ignored in CI (see isCi in tests/utils/ci-guard.js), and bounded by PAUSE_ON_FAILURE_MINUTES (default 10)
 // so an unattended run can never hang. Press Ctrl+C to end the run during a pause.
 const DEFAULT_PAUSE_MINUTES = 10;
+const DEFAULT_HOOK_TIMEOUT = 60 * 1000;
+const MAX_TIMEOUT = 2147483647;
 
 function getPauseConfig() {
     const requested = process.env.PAUSE_ON_FAILURE === 'true';
-    const minutes = Number(process.env.PAUSE_ON_FAILURE_MINUTES);
+    const ignoredInCi = requested && isCi();
+    const configuredMinutes = Number(process.env.PAUSE_ON_FAILURE_MINUTES);
+    const minutes = configuredMinutes > 0 ? configuredMinutes : DEFAULT_PAUSE_MINUTES;
+    if (requested && !ignoredInCi && minutes * 60 * 1000 > MAX_TIMEOUT - DEFAULT_HOOK_TIMEOUT) {
+        throw new Error('PAUSE_ON_FAILURE_MINUTES is too large for the hook timeout.');
+    }
     return {
         requested,
-        ignoredInCi: requested && isCi(),
-        minutes: minutes > 0 ? minutes : DEFAULT_PAUSE_MINUTES
+        ignoredInCi,
+        minutes
     };
 }
 
@@ -197,16 +204,23 @@ Before(async function(testCase) {
     }
 });
 
-// The hook timeout is disabled so cucumber doesn't cut a pause short; pauseForInspection bounds itself.
-After({timeout: -1}, async function(testCase) {
+const pauseConfig = getPauseConfig();
+const afterTimeout =
+    DEFAULT_HOOK_TIMEOUT +
+    (pauseConfig.requested && !pauseConfig.ignoredInCi ? pauseConfig.minutes * 60 * 1000 : 0);
+
+After({timeout: afterTimeout}, async function(testCase) {
     if (testCase.result.status === 'FAILED') {
         failedFeatures.add(testCase.pickle.uri);
     }
     if (target === 'cw') {
         if (testCase.result.status === 'FAILED') {
             const pageName = testCase.pickle.name.split(' ').at(-1);
-            await cwSteps.takeScreenshot(testObject.page, pageName);
-            await pauseForInspection(testObject.page);
+            try {
+                await cwSteps.takeScreenshot(testObject.page, pageName);
+            } finally {
+                await pauseForInspection(testObject.page);
+            }
         }
     }
 });

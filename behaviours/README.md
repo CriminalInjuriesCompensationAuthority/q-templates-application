@@ -94,6 +94,7 @@ These options apply when the target is `cw`. They are set as environment variabl
 | `IGNORE_HTTPS_ERRORS`      | off     | Set to `true` on networks that re-sign TLS traffic, such as a corporate firewall. Don't use it otherwise.                                                    |
 
 The start of each `cw` run logs whether pause on failure is on, and its timeout.
+The failure hook allows 60 seconds for its normal work, plus the configured pause when enabled locally. Excessively large pause durations that exceed Node's timer limit are rejected. A screenshot error is still reported after the inspection pause.
 
 These options are for local use only. A run counts as CI when `CI=true` (any case) or `GITHUB_ACTIONS=true`, both of which GitHub Actions sets automatically. In CI, a `cw` run fails immediately if `DEBUG_PORT` or `IGNORE_HTTPS_ERRORS=true` is set, and `debug-browser.js` and `inspect-browser.js` refuse to start. The check lives in `tests/utils/ci-guard.js`.
 
