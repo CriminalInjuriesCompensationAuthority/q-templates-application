@@ -82,6 +82,10 @@ To verify the output datasets are unchanged set the `compareFixtures` variable t
 To update the fixtures (when there is a required change in the data output), first delete `reports/fixtures/fullFixture.json` and then repeat the above with the `saveFixtures` variable set to `true` in `cucumber.json`. Once the tests have been run move the new `fullFixture.json` from `reports/fixtures/temp` into `reports/fixtures`.
 To run a check against a subset of the tests' outputs set the `saveFixtures` variable to `true` and the `fullFixtureComparison` variable to `false`. This will generate a `partialFixture.json` file in `reports/fixtures/temp`. Move this file into `reports/fixtures` before running the test again to compare the outputs.
 
+## UI tests (Playwright)
+
+The separate [Playwright UI suite](../ui-tests/README.md) runs browser journeys against a deployed service. The Cucumber router suite remains the full routing check.
+
 ## Debugging browser tests
 
 These options apply when the target is `cw`. They are set as environment variables for a single run, not in `cucumber.json`, so they can't be committed by accident. All of them are off by default. Run the commands from the repository root.

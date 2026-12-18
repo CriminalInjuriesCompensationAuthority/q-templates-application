@@ -1,0 +1,99 @@
+{
+ "p-applicant-did-the-crime-happen-once-or-over-time": {
+  "on": [
+   {
+    "target": "p-applicant-when-did-the-crime-happen",
+    "cond": [
+     "==",
+     "$.answers.p-applicant-did-the-crime-happen-once-or-over-time.q-applicant-did-the-crime-happen-once-or-over-time",
+     "once"
+    ]
+   },
+   {
+    "target": "p-applicant-when-did-the-crime-start",
+    "cond": [
+     "==",
+     "$.answers.p-applicant-did-the-crime-happen-once-or-over-time.q-applicant-did-the-crime-happen-once-or-over-time",
+     "over-a-period-of-time"
+    ]
+   }
+  ],
+  "schemaProps": {
+   "q-applicant-did-the-crime-happen-once-or-over-time": {
+    "type": "string",
+    "oneOf": [
+     "once",
+     "over-a-period-of-time"
+    ]
+   }
+  }
+ },
+ "p-applicant-when-did-the-crime-start": {
+  "on": [
+   {
+    "target": "p-applicant-when-did-the-crime-stop"
+   }
+  ],
+  "schemaProps": {
+   "q-applicant-when-did-the-crime-start": {
+    "type": "string",
+    "format": "date-time",
+    "errorMessage": {
+     "format": "Enter the date the crime started and include a month and year"
+    }
+   }
+  }
+ },
+ "p-applicant-when-did-the-crime-stop": {
+  "on": [
+   {
+    "target": "p-applicant-select-reasons-for-the-delay-in-making-your-application",
+    "cond": [
+     "and",
+     [
+      "dateCompare",
+      "$.answers.p-applicant-when-did-the-crime-start.q-applicant-when-did-the-crime-start",
+      ">=",
+      "-2",
+      "years"
+     ],
+     [
+      "dateCompare",
+      "$.answers.p-applicant-enter-your-date-of-birth.q-applicant-enter-your-date-of-birth",
+      ">=",
+      "-20",
+      "years"
+     ]
+    ]
+   },
+   {
+    "target": "p-applicant-where-did-the-crime-happen"
+   }
+  ],
+  "schemaProps": {
+   "q-applicant-when-did-the-crime-stop": {
+    "type": "string",
+    "format": "date-time",
+    "errorMessage": {
+     "format": "Enter the date the crime stopped and include a month and year"
+    }
+   }
+  }
+ },
+ "p-applicant-select-reasons-for-the-delay-in-making-your-application": {
+  "on": [
+   {
+    "target": "p-applicant-where-did-the-crime-happen"
+   }
+  ],
+  "schemaProps": {
+   "explain-reason-info": {},
+   "q-applicant-explain-reason-for-delay-application": {
+    "type": "string",
+    "errorMessage": {
+     "maxLength": "Explanation must be 2,000 characters or less"
+    }
+   }
+  }
+ }
+}
