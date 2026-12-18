@@ -18,13 +18,14 @@
         "dev": "nodemon -L -e .js,.json,.njk,.yml --ignore dist/template.json --ignore cucumber.json --ignore behaviours/ --exec npm run build",
         "test:features": "npx rimraf behaviours/reports/cucumber&& npx cucumber-js --tags=\"@coverage or @legacy\"",
         "test:features:full": "npx rimraf behaviours/reports/cucumber&& npx cucumber-js --tags=\"@coverage or @legacy or @injury\"",
+        "test:features:ci": "npx rimraf behaviours/reports/cucumber&& npx cucumber-js --profile ci --tags=\"@coverage or @legacy or @injury\"",
         "test:ui": "playwright test"
     },
     "author": "CICA",
     "license": "MIT",
     "devDependencies": {
-        "@cucumber/cucumber": "^11.2.0",
-        "@playwright/test": "^1.51.1",
+        "@cucumber/cucumber": "^13.3.0",
+        "@playwright/test": "^1.66.0",
         "ajv-formats-mobile-uk": "github:CriminalInjuriesCompensationAuthority/ajv-formats-mobile-uk#v1.0.1",
         "authenticator": "^1.1.5",
         "eslint": "^7.32.0",

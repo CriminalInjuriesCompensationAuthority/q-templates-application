@@ -13,6 +13,7 @@
 //                        package.json version; informational only)
 //   TEST_EMAIL_ADDRESS, TEST_TELEPHONE_NUMBER  contact details entered in journeys (default: GOV.UK
 //                        Notify simulated recipients). Defaults live in ui-tests/support/test-data.js
+//   (in CI UI_BASE_URL is required, and the github and json reporters are added)
 //   DEBUG_PORT           expose the test browser over the Chrome DevTools Protocol on this port, so
 //                        the Playwright MCP (--cdp-endpoint) or behaviours/tests/utils/inspect-browser.js
 //                        can attach to a running test. Forces 1 worker.
@@ -21,10 +22,15 @@
 // --ui, --debug, --headed and the trace viewer.
 
 const {defineConfig, devices} = require('@playwright/test');
-const {assertNoDebugOptionsInCi} = require('./behaviours/tests/utils/ci-guard');
+const {assertNoDebugOptionsInCi, isCi} = require('./behaviours/tests/utils/ci-guard');
 const {UI_BASE_URL} = require('./ui-tests/support/test-data');
 
 assertNoDebugOptionsInCi();
+
+// In CI the target must be explicit: don't fall back to the dev default in test-data.js
+if (isCi() && !process.env.UI_BASE_URL) {
+    throw new Error('UI_BASE_URL must be set when running in CI.');
+}
 
 const debugPort = process.env.DEBUG_PORT;
 if (debugPort) {
@@ -50,7 +56,12 @@ module.exports = defineConfig({
     // Only one browser can listen on the debug port, so a debug run uses a single worker
     workers: debugPort ? 1 : Number(process.env.UI_WORKERS) || 2,
     outputDir: './ui-tests/reports/results',
-    reporter: [['list'], ['html', {outputFolder: './ui-tests/reports/html', open: 'never'}]],
+    // In CI also annotate failures on the run and write a JSON file the job summary reads counts from
+    reporter: [
+        ['list'],
+        ['html', {outputFolder: './ui-tests/reports/html', open: 'never'}],
+        ...(isCi() ? [['github'], ['json', {outputFile: './ui-tests/reports/results.json'}]] : [])
+    ],
     use: {
         baseURL: UI_BASE_URL,
         ignoreHTTPSErrors: process.env.IGNORE_HTTPS_ERRORS === 'true',
