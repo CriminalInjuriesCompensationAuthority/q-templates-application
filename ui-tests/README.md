@@ -1,6 +1,6 @@
 # UI tests (Playwright)
 
-The UI suite runs real browser journeys against a deployed service using [`@playwright/test`](https://playwright.dev/docs/intro). It is small on purpose: it covers each rendered component and integration point once (see [the coverage checklist](docs/ui-test-coverage-checklist.md)). The [Cucumber router suite](../behaviours/README.md) remains the full routing check. For why the UI suite doesn't use feature files, see [UI tests: why not feature files](docs/ui-tests-feature-files.md).
+The UI suite runs real browser journeys against a deployed service using [`@playwright/test`](https://playwright.dev/docs/intro). It is small on purpose: it's aim is to eventually cover each rendered component and integration point once (see [the coverage checklist](docs/ui-test-coverage-checklist.md)). The [Cucumber router suite](../behaviours/README.md) remains the full routing check. For why the UI suite doesn't use feature files, see [UI tests: why not feature files](docs/ui-tests-feature-files.md).
 
 ## What's in it
 
