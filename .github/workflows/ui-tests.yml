@@ -6,6 +6,12 @@ name: UI tests
 # so start it once the stack is in the state you want to test.
 # The repo is public, so keep secrets out of this file and the artifacts.
 on:
+  # TEMPORARY: lets this workflow run before it exists on the default branch (workflow_dispatch
+  # can't be used until then). Runs only when this file changes on the branch below, with the
+  # adult applicant journey only. REMOVE this push block before merging.
+  push:
+    branches: [ci/ui/prepare-for-ci-devsecops-integration]
+    paths: ['.github/workflows/ui-tests.yml']
   workflow_dispatch:
     inputs:
       environment:
