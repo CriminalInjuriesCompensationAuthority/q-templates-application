@@ -1,6 +1,6 @@
 'use strict';
 
-jest.mock('playwright', () => ({chromium: {}}));
+jest.mock('@playwright/test', () => ({chromium: {}}));
 
 const {createsApplication} = require('./cwStepFunctions');
 

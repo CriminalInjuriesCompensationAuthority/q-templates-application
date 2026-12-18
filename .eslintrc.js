@@ -22,7 +22,17 @@ const config = {
         strict: ['error', 'safe'],
         'import/extensions': ['off']
     },
-    plugins: ['prettier']
+    plugins: ['prettier'],
+    overrides: [
+        {
+            // Cucumber behaviour tests and their debugging scripts: test-only code, so they can
+            // use devDependencies such as @cucumber/cucumber and @playwright/test
+            files: ['behaviours/**/*.js'],
+            rules: {
+                'import/no-extraneous-dependencies': ['error', {devDependencies: true}]
+            }
+        }
+    ]
 };
 
 module.exports = config;
