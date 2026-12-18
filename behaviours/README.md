@@ -84,7 +84,7 @@ To run a check against a subset of the tests' outputs set the `saveFixtures` var
 
 ## UI tests (Playwright)
 
-The UI suite in `../ui-tests/` runs real browser journeys against a deployed service using [`@playwright/test`](https://playwright.dev/docs/intro). It is small on purpose: it covers each rendered component and integration point once (see [the coverage checklist](./docs/ui-test-coverage-checklist.md)). The Cucumber router suite above remains the full routing check. For why the UI suite doesn't use feature files, see [UI tests: why not feature files](./docs/ui-tests-feature-files.md).
+The UI suite in `../ui-tests/` runs real browser journeys against a deployed service using [`@playwright/test`](https://playwright.dev/docs/intro). It is small on purpose: it covers each rendered component and integration point once (see [the coverage checklist](../ui-tests/docs/ui-test-coverage-checklist.md)). The Cucumber router suite above remains the full routing check. For why the UI suite doesn't use feature files, see [UI tests: why not feature files](../ui-tests/docs/ui-tests-feature-files.md).
 
 ### What's in it
 
@@ -216,7 +216,7 @@ Run these from the repository root to confirm `DEBUG_PORT` and the CI guard beha
 
 5. Check a normal run is unchanged: `npx playwright test --list` should list both journeys, with no DevTools message.
 
-Playwright's test agents (planner, generator, healer) are a possible future addition. See [UI tests: Playwright test agents](./docs/ui-tests-playwright-agents.md).
+Playwright's test agents (planner, generator, healer) are a possible future addition. See [UI tests: Playwright test agents](../ui-tests/docs/ui-tests-playwright-agents.md).
 
 ### The offline journey check
 
