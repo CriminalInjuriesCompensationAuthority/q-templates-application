@@ -4,6 +4,8 @@ Goal: a small, fast UI suite that gives confidence the web app works end to end.
 
 Sources inventoried: `q-templates-application/dist/template.json` (v12.4.11, 213 sections) and `cica-apply-web` (`questionnaire/questionnaireUISchema.js`, `src/modules`, route files).
 
+Note: this is a work in progress not all components are currently covered, for example OneLogin integration. 
+
 ## 1. UI components (cover each at least once)
 
 | Component | Template usage | Example section | Notes |
@@ -90,13 +92,10 @@ Add a UI coverage tracker: during the run, record each component type and sectio
 - Suggested workflow: point the planner at dev with this checklist as the seed, review the plan, generate `@playwright/test` specs into a new `ui-tests/` folder, and review healer fixes as PRs.
 - Keep the Cucumber router suite as the exhaustive routing check, and retire the cw target from the large feature-file runs.
 
-## Open questions
+## Open questions, future enhancements
 
-1. Is submitting real applications to dev acceptable? Are they cleaned up or flagged as test data?
-2. Should the suite cover only the latest template, or also non-latest versions via feature flags?
-3. Where should it run: dev only, or also against a locally run stack in CI (the `behaviour-tests-in-ci-plan.md` plan)?
+1. Should the suite cover only the latest template, or also non-latest versions via feature flags?
 4. Is there a dedicated One Login test account for CI? The current one comes from `test.secrets.js`.
-5. Is there an expected case reference format to assert against, beyond "present"?
 
 ## 9. Planner findings: dev, 2 December 2026
 
@@ -139,8 +138,6 @@ I explored dev through the Playwright MCP (`--cdp-endpoint`), unauthenticated, a
 
 ### Not yet explored
 
-These were behind locked tasks, or need sign-in or submission:
-
 - Police-force autocomplete, crime location, partial (month/year) dates: "About the crime" task
 - Injury checkbox hierarchy and textareas: injury tasks
 - Check your answers and change links, declaration, confirmation with case reference
@@ -148,5 +145,4 @@ These were behind locked tasks, or need sign-in or submission:
 
 ### Tooling notes
 
-- The MCP writes snapshots to `.playwright-mcp/` in the first workspace folder, which is currently `cica-devsecops-workflows`. Add `--output-dir /tmp/playwright-mcp` to the MCP args to keep repos clean.
 - `behaviours/tests/utils/debug-browser.js` starts a standalone CDP browser for exploration (headless by default, `HEADLESS=false` to show the window). `inspect-browser.js` gives a read-only snapshot.
